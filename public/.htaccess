@@ -1,0 +1,14 @@
+Options -MultiViews
+RewriteEngine On
+RewriteBase /
+
+# ─── DO NOT intercept /api/ requests ──────────────────────────────────────────
+# Let these pass through to Node.js backend (via cPanel Passenger or ProxyPass)
+RewriteRule ^api(/.*)?$ - [L]
+
+# ─── Serve real files / directories directly ──────────────────────────────────
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+
+# ─── All other routes → React SPA index.html ──────────────────────────────────
+RewriteRule ^ index.html [QSA,L]

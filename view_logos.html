@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Bank Logos</title>
+<style>
+  body { font-family: sans-serif; }
+  .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+  .item { border: 1px solid #ccc; padding: 10px; text-align: center; }
+  img { max-width: 100%; max-height: 150px; }
+</style>
+</head>
+<body>
+<h1>Bank Logos</h1>
+<div class="grid">
+<script>
+  for (let i = 1; i <= 20; i++) {
+    const exts = [
+      {num: 1, ext: 'png'},
+      {num: 2, ext: 'png'},
+      {num: 3, ext: 'jpeg'},
+      {num: 4, ext: 'png'},
+      {num: 5, ext: 'png'},
+      {num: 6, ext: 'jpeg'},
+      {num: 7, ext: 'png'},
+      {num: 8, ext: 'png'},
+      {num: 9, ext: 'png'},
+      {num: 10, ext: 'jpeg'},
+      {num: 11, ext: 'png'},
+      {num: 12, ext: 'png'},
+      {num: 13, ext: 'png'},
+      {num: 14, ext: 'jpeg'},
+      {num: 15, ext: 'png'},
+      {num: 16, ext: 'jpeg'},
+      {num: 17, ext: 'jpeg'},
+      {num: 18, ext: 'jpeg'},
+      {num: 19, ext: 'png'},
+      {num: 20, ext: 'jpeg'},
+    ];
+    let ext = exts.find(e => e.num === i).ext;
+    document.write(`
+      <div class="item">
+        <p>bank_${i}.${ext}</p>
+        <img src="src/assets/images/banks/bank_${i}.${ext}" />
+      </div>
+    `);
+  }
+</script>
+</div>
+</body>
+</html>

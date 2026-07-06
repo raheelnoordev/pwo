@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Bank Logos High Res</title>
+<style>
+  body { font-family: sans-serif; }
+  .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+  .item { border: 1px solid #ccc; padding: 10px; text-align: center; }
+  img { max-width: 100%; max-height: 150px; }
+</style>
+</head>
+<body>
+<h1>Bank Logos High Res</h1>
+<div class="grid">
+<script>
+  for (let i = 1; i <= 13; i++) {
+    document.write(`
+      <div class="item">
+        <p>logo_crop_${i}.png</p>
+        <img src="src/assets/images/banks_high_res/logo_crop_${i}.png" />
+      </div>
+    `);
+  }
+</script>
+</div>
+</body>
+</html>
