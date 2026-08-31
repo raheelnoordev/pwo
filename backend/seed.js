@@ -1,5 +1,6 @@
 import bcrypt from 'bcryptjs';
 import pool from './config/db.js';
+import { contactAdminEmail, contactUserEmail } from './config/emailLayout.js';
 
 async function seed() {
   console.log('Starting PWO Database Seeder...');
@@ -48,33 +49,13 @@ async function seed() {
     const defaultTemplates = [
       {
         name: 'contact_received_admin',
-        subject: 'New Contact Form Submission: {{Subject}}',
-        body: `
-          <h3>Hello Admin,</h3>
-          <p>You have received a new contact inquiry from the public website.</p>
-          <hr />
-          <p><strong>Name:</strong> {{FullName}}</p>
-          <p><strong>Email:</strong> {{Email}}</p>
-          <p><strong>Phone:</strong> {{Phone}}</p>
-          <p><strong>Subject:</strong> {{Subject}}</p>
-          <p><strong>Message:</strong></p>
-          <p>{{Message}}</p>
-          <hr />
-          <p>Reply directly to this email or login to the Admin Dashboard to reply.</p>
-        `
+        subject: 'New Contact Form: {{Subject}}',
+        body: contactAdminEmail({ FullName: '{{FullName}}', Email: '{{Email}}', Phone: '{{Phone}}', Subject: '{{Subject}}', Message: '{{Message}}' }).html,
       },
       {
         name: 'contact_received_user',
-        subject: 'Thank you for contacting PWO!',
-        body: `
-          <h3>Dear {{FullName}},</h3>
-          <p>Thank you for reaching out to the People Welfare Organization (PWO).</p>
-          <p>We have received your message regarding <strong>"{{Subject}}"</strong>. Our representative will contact you shortly via email or WhatsApp.</p>
-          <br />
-          <p>Best Regards,</p>
-          <p><strong>PWO Operations Desk</strong></p>
-          <p>Website: <a href="https://pwopak.org">pwopak.org</a></p>
-        `
+        subject: 'Thank You for Contacting PWO — We Received Your Message',
+        body: contactUserEmail({ FullName: '{{FullName}}', Email: '{{Email}}', Phone: '{{Phone}}', Subject: '{{Subject}}', Message: '{{Message}}' }).html,
       },
       {
         name: 'application_received_admin',
@@ -149,6 +130,44 @@ async function seed() {
           <br />
           <p>Warm Regards,</p>
           <p><strong>PWO Media Team</strong></p>
+        `
+      },
+      {
+        name: 'donation_payment_user',
+        subject: 'Thank You for Your Donation - PWO',
+        body: `
+          <h3>Dear {{DonorName}},</h3>
+          <p>Thank you for your generous donation to the <strong>People Welfare Organization (PWO)</strong>.</p>
+          <p>Your payment has been received successfully.</p>
+          <hr />
+          <p><strong>Amount:</strong> PKR {{Amount}}</p>
+          <p><strong>Donation Type:</strong> {{DonationType}}</p>
+          <p><strong>Order Reference:</strong> {{OrderReference}}</p>
+          <p><strong>Transaction ID:</strong> {{TransactionId}}</p>
+          <hr />
+          <p>Your contribution helps us serve underprivileged communities across Pakistan.</p>
+          <br />
+          <p>With gratitude,</p>
+          <p><strong>PWO Finance Team</strong></p>
+          <p>Website: <a href="https://pwopak.org">pwopak.org</a></p>
+        `
+      },
+      {
+        name: 'donation_payment_admin',
+        subject: 'New Online Donation Received - PKR {{Amount}}',
+        body: `
+          <h3>Hello Admin,</h3>
+          <p>A new online donation has been completed via PayFast.</p>
+          <hr />
+          <p><strong>Donor:</strong> {{DonorName}}</p>
+          <p><strong>Email:</strong> {{Email}}</p>
+          <p><strong>Phone:</strong> {{Phone}}</p>
+          <p><strong>Amount:</strong> PKR {{Amount}}</p>
+          <p><strong>Type:</strong> {{DonationType}}</p>
+          <p><strong>Order Reference:</strong> {{OrderReference}}</p>
+          <p><strong>Transaction ID:</strong> {{TransactionId}}</p>
+          <hr />
+          <p>Login to the Admin Dashboard to review donation records.</p>
         `
       }
     ];

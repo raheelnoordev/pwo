@@ -13,7 +13,8 @@ import {
   submitApplication,
   submitDonationRequest,
   submitNewsletter,
-  getPublicEmployees
+  getPublicEmployees,
+  getEmailStatus,
 } from '../controllers/publicController.js';
 import { uploadCv } from '../middleware/upload.js';
 
@@ -30,6 +31,7 @@ router.get('/audit-reports', getAuditReports);
 router.get('/registrations', getRegistrations);
 router.get('/employees', getPublicEmployees);
 router.get('/employees/verify/:employeeCode', verifyEmployee);
+router.get('/email-status', getEmailStatus);
 
 // POST routes
 router.post('/contact', submitContact);

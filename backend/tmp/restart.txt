@@ -1,0 +1,3 @@
+// Force Passenger/cPanel to restart Node app after upload
+// Delete this file after restart, or update the timestamp and Deploy again
+RESTART=2026-07-07T11-42-00

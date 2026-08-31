@@ -33,6 +33,9 @@ import BecomeCsrPartner from './pages/BecomeCsrPartner';
 import BecomeExecutiveMember from './pages/BecomeExecutiveMember';
 import BecomePartner from './pages/BecomePartner';
 import WaysToDonate from './pages/WaysToDonate';
+import DonateOnline from './pages/DonateOnline';
+import PaymentSuccess from './pages/PaymentSuccess';
+import PaymentFailed from './pages/PaymentFailed';
 import PrivacyPolicy from './pages/PrivacyPolicy';
 import TermsConditions from './pages/TermsConditions';
 import ZakatCalculator from './pages/ZakatCalculator';
@@ -107,6 +110,9 @@ function AppContent() {
           <Route path="/our-gallery" element={<Gallery />} />
           <Route path="/faqs" element={<FAQs />} />
           <Route path="/ways-to-donate" element={<WaysToDonate />} />
+          <Route path="/donate" element={<DonateOnline />} />
+          <Route path="/payment-success" element={<PaymentSuccess />} />
+          <Route path="/payment-failed" element={<PaymentFailed />} />
           <Route path="/privacy-policy" element={<PrivacyPolicy />} />
           <Route path="/terms-conditions" element={<TermsConditions />} />
           <Route path="/zakat-calculator" element={<ZakatCalculator />} />

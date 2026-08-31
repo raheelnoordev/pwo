@@ -1,19 +1,96 @@
+import '../loadEnv.js';
 import nodemailer from 'nodemailer';
-import dotenv from 'dotenv';
 import pool from './db.js';
+import { stripHtml } from './emailLayout.js';
 
-dotenv.config();
-
-// Create transporter
-const transporter = nodemailer.createTransport({
-  host: process.env.SMTP_HOST || 'mail.pwopak.org',
-  port: parseInt(process.env.SMTP_PORT || '465'),
-  secure: process.env.SMTP_SECURE === 'true',
-  auth: {
-    user: process.env.SMTP_USER || '',
-    pass: process.env.SMTP_PASS || ''
+/** Strip accidental quotes copied into .env password values */
+function normalizeSmtpPass(pass) {
+  if (!pass) return '';
+  const trimmed = pass.trim();
+  if (
+    (trimmed.startsWith('"') && trimmed.endsWith('"')) ||
+    (trimmed.startsWith("'") && trimmed.endsWith("'"))
+  ) {
+    return trimmed.slice(1, -1);
   }
-});
+  return trimmed;
+}
+
+function getSmtpPass() {
+  return normalizeSmtpPass(process.env.SMTP_PASS || '');
+}
+
+function createSmtpTransporter() {
+  const port = parseInt(process.env.SMTP_PORT || '465', 10);
+  const secure = process.env.SMTP_SECURE === 'true' || port === 465;
+
+  return nodemailer.createTransport({
+    host: process.env.SMTP_HOST || 'mail.pwopak.org',
+    port,
+    secure,
+    auth: {
+      user: process.env.SMTP_USER || '',
+      pass: getSmtpPass(),
+    },
+    tls: {
+      rejectUnauthorized: false,
+      minVersion: 'TLSv1.2',
+    },
+    connectionTimeout: 20000,
+    greetingTimeout: 20000,
+    socketTimeout: 20000,
+  });
+}
+
+/** cPanel servers often allow sendmail without SMTP auth when app runs on same host */
+function createSendmailTransporter() {
+  return nodemailer.createTransport({
+    sendmail: true,
+    newline: 'unix',
+    path: process.env.SENDMAIL_PATH || '/usr/sbin/sendmail',
+  });
+}
+
+function isSmtpConfigured() {
+  const pass = getSmtpPass();
+  return Boolean(process.env.SMTP_USER && pass && pass !== 'mockPassword');
+}
+
+function useSendmail() {
+  return process.env.SMTP_TRANSPORT === 'sendmail' || process.env.SMTP_USE_SENDMAIL === 'true';
+}
+
+async function deliverMail(mailOptions) {
+  const errors = [];
+
+  // Option 1: cPanel sendmail (no password needed on same server)
+  if (useSendmail()) {
+    try {
+      const transporter = createSendmailTransporter();
+      await transporter.sendMail(mailOptions);
+      return { transport: 'sendmail' };
+    } catch (err) {
+      errors.push(`sendmail: ${err.message}`);
+    }
+  }
+
+  // Option 2: SMTP with login
+  if (isSmtpConfigured()) {
+    try {
+      const transporter = createSmtpTransporter();
+      await transporter.sendMail(mailOptions);
+      return { transport: 'smtp' };
+    } catch (err) {
+      errors.push(`smtp: ${err.message}`);
+    }
+  }
+
+  if (!isSmtpConfigured() && !useSendmail()) {
+    return { error: 'SMTP not configured. Set SMTP_PASS or SMTP_USE_SENDMAIL=true in backend/.env' };
+  }
+
+  return { error: errors.join(' | ') || 'No mail transport available' };
+}
 
 /**
  * Sends a raw HTML email and logs it to EmailLogs.
@@ -21,28 +98,33 @@ const transporter = nodemailer.createTransport({
 export async function sendEmail({ to, subject, html }) {
   let status = 'Sent';
   let errorMessage = null;
+  let transport = null;
 
-  try {
-    // Only attempt to send if SMTP credentials are provided, otherwise log as "Simulated"
-    if (process.env.SMTP_USER && process.env.SMTP_PASS && process.env.SMTP_PASS !== 'mockPassword') {
-      await transporter.sendMail({
-        from: `"${process.env.SMTP_USER.split('@')[0].toUpperCase()} - PWO" <${process.env.SMTP_USER}>`,
-        to,
-        subject,
-        html
-      });
-      console.log(`Email successfully sent to: ${to}`);
-    } else {
-      console.log(`[SMTP SIMULATION] Email to ${to} subject "${subject}" logged successfully.`);
-      status = 'Simulated';
-    }
-  } catch (err) {
-    console.error('SMTP Mailer Error:', err);
+  if (!to || !subject || !html) {
     status = 'Failed';
-    errorMessage = err.message;
+    errorMessage = 'Missing to, subject, or html body';
+  } else {
+    const mailOptions = {
+      from: `"People Welfare Organization" <${process.env.SMTP_USER || 'info@pwopak.org'}>`,
+      to,
+      subject,
+      html,
+      text: stripHtml(html),
+      replyTo: process.env.SMTP_USER || 'info@pwopak.org',
+    };
+
+    const result = await deliverMail(mailOptions);
+
+    if (result.error) {
+      console.error('[SMTP] Send failed:', result.error);
+      status = 'Failed';
+      errorMessage = result.error;
+    } else {
+      transport = result.transport;
+      console.log(`[SMTP] Sent via ${transport} to ${to}: ${subject}`);
+    }
   }
 
-  // Log in database
   try {
     await pool.query(
       'INSERT INTO EmailLogs (ToEmail, Subject, Body, Status, ErrorMessage) VALUES (?, ?, ?, ?, ?)',
@@ -52,12 +134,12 @@ export async function sendEmail({ to, subject, html }) {
     console.error('Failed to log email to EmailLogs table:', dbErr.message);
   }
 
-  return { success: status === 'Sent' || status === 'Simulated', status };
+  return { success: status === 'Sent', status, errorMessage, transport };
 }
 
 /**
  * Sends a template-based email by reading from EmailTemplates table,
- * replacing double curly variables (e.g. {{FullName}}), and sending.
+ * replacing {{Variable}} placeholders, and sending.
  */
 export async function sendTemplatedEmail(toEmail, templateName, variables = {}, fallbackSubject = '', fallbackBody = '') {
   let subject = fallbackSubject;
@@ -69,21 +151,61 @@ export async function sendTemplatedEmail(toEmail, templateName, variables = {}, 
       [templateName]
     );
 
-    if (rows && rows.length > 0) {
-      subject = rows[0].Subject;
-      body = rows[0].Body;
+    if (rows?.length > 0) {
+      subject = rows[0].Subject || fallbackSubject;
+      body = rows[0].Body || fallbackBody;
     }
   } catch (err) {
     console.error(`Error loading email template "${templateName}":`, err.message);
   }
 
-  // Replace placeholders: e.g. {{FullName}} -> variables.FullName
-  Object.keys(variables).forEach(key => {
+  Object.keys(variables).forEach((key) => {
     const regex = new RegExp(`{{\\s*${key}\\s*}}`, 'g');
     const value = variables[key] !== undefined && variables[key] !== null ? variables[key] : '';
     subject = subject.replace(regex, value);
     body = body.replace(regex, value);
   });
 
-  return await sendEmail({ to: toEmail, subject, html: body });
+  if (!subject || !body) {
+    console.error(`[SMTP] Template "${templateName}" has empty subject/body for ${toEmail}`);
+  }
+
+  return sendEmail({ to: toEmail, subject, html: body });
+}
+
+/**
+ * Send a pre-built branded HTML email (bypasses DB templates).
+ */
+export async function sendBrandedEmail({ to, subject, html }) {
+  return sendEmail({ to, subject, html });
+}
+
+/**
+ * Verify mail transport — used by health check and test script.
+ */
+export async function verifySmtpConnection() {
+  const details = {
+    smtpConfigured: isSmtpConfigured(),
+    sendmailEnabled: useSendmail(),
+    smtpHost: process.env.SMTP_HOST || 'mail.pwopak.org',
+    smtpUser: process.env.SMTP_USER || '',
+    smtpPort: process.env.SMTP_PORT || '465',
+  };
+
+  if (!isSmtpConfigured() && !useSendmail()) {
+    return { ok: false, message: 'Mail not configured. Set SMTP_PASS or SMTP_USE_SENDMAIL=true', details };
+  }
+
+  const testTo = process.env.ADMIN_EMAIL || process.env.SMTP_USER || 'info@pwopak.org';
+  const result = await sendEmail({
+    to: testTo,
+    subject: `[PWO] SMTP health check ${new Date().toISOString()}`,
+    html: '<p>PWO mail health check — if you see this, outbound email is working.</p>',
+  });
+
+  return {
+    ok: result.success,
+    message: result.success ? `Mail sent via ${result.transport}` : result.errorMessage,
+    details: { ...details, transport: result.transport, status: result.status },
+  };
 }

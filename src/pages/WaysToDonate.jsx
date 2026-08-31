@@ -1,11 +1,11 @@
 import React, { useState } from 'react';
-import { useLocation } from 'react-router-dom';
+import { useLocation, Link } from 'react-router-dom';
 import { donationBanks } from '../data/donationBanks';
 import { DonationPickupForm } from '../components/Forms';
 import Modal from '../components/Modal';
 import BankQRCardsSection from '../components/BankQRCardsSection';
 import { contactInfo } from '../data/contactInfo';
-import { Landmark, Copy, CheckCircle, Truck, Heart } from 'lucide-react';
+import { Landmark, Copy, CheckCircle, Truck, Heart, CreditCard } from 'lucide-react';
 import { WhatsappIcon } from '../components/SocialIcons';
 
 // Helper image mapping for banks logos (using downloaded bank logo assets!)
@@ -61,6 +61,28 @@ export default function WaysToDonate() {
       {/* Main Container */}
       <section className="py-16 bg-slate-50">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col gap-10">
+
+          {/* Online Donation CTA */}
+          <div className="bg-gradient-to-r from-brand-green to-brand-green-dark rounded-2xl p-6 md:p-8 text-white flex flex-col md:flex-row items-center justify-between gap-6 shadow-lg">
+            <div className="flex items-start gap-4">
+              <div className="bg-white/15 p-3 rounded-xl shrink-0">
+                <CreditCard size={28} />
+              </div>
+              <div>
+                <h3 className="font-extrabold text-lg uppercase tracking-tight">Donate Online via PayFast</h3>
+                <p className="text-emerald-100 text-xs mt-1 leading-relaxed max-w-lg">
+                  Pay securely with debit card, bank account, or mobile wallet. Instant confirmation and receipt by email.
+                </p>
+              </div>
+            </div>
+            <Link
+              to="/donate"
+              state={{ amount: preSelectedAmount }}
+              className="bg-white text-brand-green hover:bg-emerald-50 font-extrabold text-xs uppercase px-6 py-3.5 rounded-xl transition-all shadow-md whitespace-nowrap shrink-0"
+            >
+              Pay Online Now
+            </Link>
+          </div>
 
           {/* Passed amount notification */}
           {preSelectedAmount && (

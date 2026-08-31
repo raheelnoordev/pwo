@@ -1,5 +1,6 @@
 import pool from '../config/db.js';
-import { sendTemplatedEmail } from '../config/mailer.js';
+import { sendTemplatedEmail, sendBrandedEmail } from '../config/mailer.js';
+import { contactAdminEmail, contactUserEmail } from '../config/emailLayout.js';
 
 // GET Programs
 export async function getPrograms(req, res) {
@@ -108,15 +109,58 @@ export async function submitContact(req, res) {
       [name, email, phone, subject, message]
     );
 
-    // Send emails in background
     const variables = { FullName: name, Email: email, Phone: phone, Subject: subject, Message: message };
-    sendTemplatedEmail(process.env.ADMIN_EMAIL || 'admin@pwopak.org', 'contact_received_admin', variables);
-    sendTemplatedEmail(email, 'contact_received_user', variables);
 
-    res.status(200).json({ success: true, message: 'Your message has been received.' });
+    // Admin notification — branded PWO template
+    const adminTpl = contactAdminEmail(variables);
+    const adminResult = await sendBrandedEmail({
+      to: process.env.ADMIN_EMAIL || 'info@pwopak.org',
+      subject: adminTpl.subject,
+      html: adminTpl.html,
+    });
+
+    // Visitor thank-you — branded PWO template
+    const userTpl = contactUserEmail(variables);
+    const userResult = await sendBrandedEmail({
+      to: email,
+      subject: userTpl.subject,
+      html: userTpl.html,
+    });
+
+    const emailFailed = !adminResult.success || !userResult.success;
+
+    res.status(200).json({
+      success: true,
+      message: emailFailed
+        ? 'Your message has been received. Email confirmation could not be sent — our team will still respond to you.'
+        : 'Your message has been received. A thank-you email has been sent to your inbox.',
+      emailSent: !emailFailed,
+      emailError: emailFailed
+        ? [adminResult.errorMessage, userResult.errorMessage].filter(Boolean).join(' | ')
+        : undefined,
+    });
   } catch (err) {
     res.status(500).json({ success: false, message: err.message });
   }
+}
+
+// GET Email / SMTP status (verify deployment & config)
+export async function getEmailStatus(req, res) {
+  const pass = (process.env.SMTP_PASS || '').replace(/^["']|["']$/g, '');
+  res.status(200).json({
+    success: true,
+    version: '2.3.0-email-templates',
+    email: {
+      smtpHost: process.env.SMTP_HOST || 'mail.pwopak.org',
+      smtpUser: process.env.SMTP_USER || '',
+      passwordSet: Boolean(pass && pass !== 'mockPassword'),
+      sendmailEnabled: process.env.SMTP_USE_SENDMAIL === 'true',
+      adminEmail: process.env.ADMIN_EMAIL || '',
+    },
+    hint: process.env.SMTP_USE_SENDMAIL !== 'true'
+      ? 'Add SMTP_USE_SENDMAIL=true to backend/.env then click Deploy in cPanel'
+      : 'Config looks correct. Test contact form and check Admin → Email Logs',
+  });
 }
 
 // POST Application (Volunteer, Career, CSR, Executive, Partner)

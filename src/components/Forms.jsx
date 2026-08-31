@@ -40,6 +40,9 @@ export function ContactForm() {
       const data = await response.json();
       if (response.ok && data.success) {
         setIsSuccess(true);
+        if (data.emailSent === false) {
+          setError('Your message was saved, but the confirmation email could not be sent. Our team will still contact you.');
+        }
       } else {
         setError(data.message || 'Failed to send message. Please try again.');
       }
@@ -52,7 +55,7 @@ export function ContactForm() {
   };
 
   if (isSuccess) {
-    return <FormSuccess message="We have received your message and will get back to you shortly." onReset={() => { setIsSuccess(false); setFormData({ name: '', email: '', phone: '', subject: '', message: '' }); }} />;
+    return <FormSuccess message="We have received your message. A thank-you confirmation email has been sent to your inbox from info@pwopak.org." onReset={() => { setIsSuccess(false); setFormData({ name: '', email: '', phone: '', subject: '', message: '' }); }} />;
   }
 
   return (

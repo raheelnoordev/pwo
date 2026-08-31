@@ -1,6 +1,6 @@
+import './loadEnv.js';
 import express from 'express';
 import cors from 'cors';
-import dotenv from 'dotenv';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import fs from 'fs';
@@ -9,8 +9,7 @@ import fs from 'fs';
 import authRoutes from './routes/authRoutes.js';
 import publicRoutes from './routes/publicRoutes.js';
 import adminRoutes from './routes/adminRoutes.js';
-
-dotenv.config();
+import donationRoutes, { paymentRouter } from './routes/donationRoutes.js';
 
 const app = express();
 const PORT = process.env.PORT || 5000;
@@ -61,15 +60,38 @@ app.use((req, res, next) => {
 app.use('/api/auth', authRoutes);
 app.use('/api/public', publicRoutes);
 app.use('/api/admin', adminRoutes);
+app.use('/api/donations', donationRoutes);
+app.use('/api/payment', paymentRouter);
 
 // Base Welcome Route
 app.get('/', (req, res) => {
   res.status(200).json({ success: true, message: 'Welcome to the People Welfare Organization (PWO) API Server.' });
 });
 
-// Health Check
+// Health Check (includes email config — use this to verify deployment)
 app.get('/api/health', (req, res) => {
-  res.status(200).json({ success: true, message: 'PWO API Server is healthy and running.' });
+  const pass = (process.env.SMTP_PASS || '').replace(/^["']|["']$/g, '');
+  res.status(200).json({
+    success: true,
+    message: 'PWO API Server is healthy and running.',
+    version: '2.3.0-email-templates',
+    email: {
+      smtpHost: process.env.SMTP_HOST || 'mail.pwopak.org',
+      smtpUser: process.env.SMTP_USER || '',
+      passwordSet: Boolean(pass && pass !== 'Rs*;Pbr(HDnCdfTy'),
+      sendmailEnabled: process.env.SMTP_USE_SENDMAIL === 'true',
+      adminEmail: process.env.ADMIN_EMAIL || '',
+      envLoaded: Boolean(process.env.SMTP_USER),
+    },
+    hint: process.env.SMTP_USE_SENDMAIL !== 'true'
+      ? 'Add SMTP_USE_SENDMAIL=true to backend/.env then Deploy'
+      : 'Email should use cPanel sendmail. Submit contact form and check Admin → Email Logs',
+  });
+});
+
+// SMTP diagnostics (alias)
+app.get('/api/health/smtp', (req, res) => {
+  res.redirect(307, '/api/health');
 });
 
 // Catch-all route handler for 404
@@ -87,8 +109,15 @@ app.use((err, req, res, next) => {
   });
 });
 
-// Start Server
-app.listen(PORT, () => {
-  console.log(`🚀 PWO Server successfully running on http://localhost:${PORT}`);
-  console.log(`📂 Static files served at: http://localhost:${PORT}/uploads/`);
-});
+// Start Server (skip listen when running under cPanel Passenger)
+const isPassenger = Boolean(process.env.PASSENGER_APP_ENV || process.env.PASSENGER_LISTEN_FD);
+
+if (!isPassenger) {
+  app.listen(PORT, () => {
+    console.log(`🚀 PWO Server successfully running on http://localhost:${PORT}`);
+    console.log(`📂 Static files served at: http://localhost:${PORT}/uploads/`);
+    console.log(`📧 SMTP_USE_SENDMAIL=${process.env.SMTP_USE_SENDMAIL || 'false'}`);
+  });
+}
+
+export default app;

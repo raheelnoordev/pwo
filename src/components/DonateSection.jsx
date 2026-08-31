@@ -20,8 +20,7 @@ export default function DonateSection() {
   const handleDonateSubmit = (e) => {
     e.preventDefault();
     const finalAmount = customAmount || selectedAmount;
-    // Redirect to ways-to-donate with amount state
-    navigate('/ways-to-donate', { state: { amount: finalAmount } });
+    navigate('/donate', { state: { amount: finalAmount } });
   };
 
   return (
