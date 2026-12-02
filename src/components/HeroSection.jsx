@@ -28,7 +28,7 @@ export default function HeroSection() {
   }, []);
 
   return (
-    <div className="relative h-[450px] md:h-[550px] w-full bg-slate-900 overflow-hidden">
+    <div className="relative aspect-video min-h-[200px] md:aspect-auto md:h-[550px] w-full bg-slate-900 overflow-hidden">
       {/* Background slide switcher */}
       <AnimatePresence mode="wait">
         <motion.div
@@ -37,12 +37,12 @@ export default function HeroSection() {
           animate={{ opacity: 1, scale: 1 }}
           exit={{ opacity: 0.6 }}
           transition={{ duration: 1.2 }}
-          className="absolute inset-0 w-full h-full"
+          className="absolute inset-0 w-full h-full flex items-center justify-center"
         >
           <img
             src={slides[currentSlide].image}
             alt={`Slide ${currentSlide + 1}`}
-            className="w-full h-full object-contain"
+            className="w-full h-full object-contain md:object-cover"
           />
         </motion.div>
       </AnimatePresence>

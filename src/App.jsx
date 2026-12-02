@@ -36,6 +36,7 @@ import WaysToDonate from './pages/WaysToDonate';
 import DonateOnline from './pages/DonateOnline';
 import PaymentSuccess from './pages/PaymentSuccess';
 import PaymentFailed from './pages/PaymentFailed';
+import PaymentDemo from './pages/PaymentDemo';
 import PrivacyPolicy from './pages/PrivacyPolicy';
 import TermsConditions from './pages/TermsConditions';
 import ZakatCalculator from './pages/ZakatCalculator';
@@ -86,7 +87,7 @@ function AppContent() {
           <Route path="/registration" element={<Registration />} />
           <Route path="/employee-verification" element={<EmployeeVerification />} />
           <Route path="/reports-publications" element={<AuditReport />} />
-          
+
           {/* Welfare campaigns details */}
           <Route path="/programs" element={<Programs />} />
           <Route path="/programs/:slug" element={<ProgramDetail />} />
@@ -96,7 +97,7 @@ function AppContent() {
           <Route path="/disaster-relief" element={<DisasterRelief />} />
           <Route path="/community-care" element={<CommunityCare />} />
           <Route path="/empowerment" element={<Empowerment />} />
-          
+
           {/* Forms and partnerships */}
           <Route path="/contact-us" element={<ContactUs />} />
           <Route path="/careers" element={<Careers />} />
@@ -104,13 +105,14 @@ function AppContent() {
           <Route path="/become-csr-partners" element={<BecomeCsrPartner />} />
           <Route path="/become-executive-member" element={<BecomeExecutiveMember />} />
           <Route path="/become-partner" element={<BecomePartner />} />
-          
+
           {/* Media / General */}
           <Route path="/our-blogs" element={<Blogs />} />
           <Route path="/our-gallery" element={<Gallery />} />
           <Route path="/faqs" element={<FAQs />} />
           <Route path="/ways-to-donate" element={<WaysToDonate />} />
           <Route path="/donate" element={<DonateOnline />} />
+          <Route path="/payment-demo" element={<PaymentDemo />} />
           <Route path="/payment-success" element={<PaymentSuccess />} />
           <Route path="/payment-failed" element={<PaymentFailed />} />
           <Route path="/privacy-policy" element={<PrivacyPolicy />} />

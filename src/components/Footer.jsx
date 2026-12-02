@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Mail, Phone, MapPin, MessageSquare, ArrowRight, Heart } from 'lucide-react';
+import { Mail, Phone, MapPin, MessageSquare, ArrowRight, Heart, ShieldCheck } from 'lucide-react';
 import { FacebookIcon, XIcon, InstagramIcon, YoutubeIcon, LinkedinIcon, WhatsappIcon } from './SocialIcons';
 
 const brandColors = {
@@ -36,6 +36,9 @@ import { contactInfo } from '../data/contactInfo';
 import habibLogo from '../assets/images/banks_combined/payfast-logo.jpeg';
 import easypaisaLogo from '../assets/images/banks_combined/easypisa-logo.jpeg';
 import ublLogo from '../assets/images/banks_combined/ubl-bank-logo.jpeg';
+import certPcp from '../assets/images/pcb-seal.png';
+import certShariah from '../assets/images/shariah-seal.png';
+
 import { quickLinks } from '../data/navigation'; // Wait, it's defined in navigationData or custom quickLinks in navigation.js!
 import { quickLinks as navigationQuickLinks } from '../data/navigation';
 import { donationBanks } from '../data/donationBanks';
@@ -234,7 +237,7 @@ export default function Footer() {
           <p className="text-slate-400 text-[11px] leading-relaxed mb-4">
             Donate securely via our Secure Banking Partners:
           </p>
-          <div className="flex gap-4 items-center mt-2">
+          <div className="flex gap-4 items-center mt-2 flex-wrap">
             <div className="bg-white p-2 rounded-lg h-12 w-24 flex items-center justify-center">
               <img src={habibLogo} alt="Bank Al Habib" className="max-h-full max-w-full object-contain" />
             </div>
@@ -243,6 +246,36 @@ export default function Footer() {
             </div>
             <div className="bg-white p-2 rounded-lg h-12 w-24 flex items-center justify-center">
               <img src={ublLogo} alt="UBL" className="max-h-full max-w-full object-contain" />
+            </div>
+          </div>
+          <div className="mt-8">
+            <h4 className="text-white font-bold text-sm uppercase mb-3 tracking-wider flex items-center gap-2">
+              <ShieldCheck size={16} className="text-brand-green" />
+              Certified By
+            </h4>
+            <div className="flex items-center gap-4 flex-wrap">
+              <Link
+                to="/credential"
+                className="inline-block transition-transform duration-200 hover:scale-105 focus:outline-none"
+                title="Pakistan Centre for Philanthropy - Seal of NPO Good Practice"
+              >
+                <img
+                  src={certPcp}
+                  alt="Pakistan Centre for Philanthropy - Seal of NPO Good Practice"
+                  className="w-28 h-28 sm:w-32 sm:h-32 object-contain drop-shadow-md"
+                />
+              </Link>
+              <Link
+                to="/credential"
+                className="inline-block transition-transform duration-200 hover:scale-105 focus:outline-none"
+                title="Al-Kitab Shariah Advisory - Certificate of Shariah Compliance"
+              >
+                <img
+                  src={certShariah}
+                  alt="Al-Kitab Shariah Advisory - Certificate of Shariah Compliance"
+                  className="w-28 h-28 sm:w-32 sm:h-32 object-contain drop-shadow-md"
+                />
+              </Link>
             </div>
           </div>
         </div>

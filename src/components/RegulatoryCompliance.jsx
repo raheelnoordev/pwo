@@ -8,6 +8,8 @@ import certCharity from '../assets/images/society-renewal-with-punjab-charity-co
 import certGovtPak from '../assets/images/govt_pakistan.svg';
 import certGovtPunjab from '../assets/images/govt_punjab.svg';
 import certIpo from '../assets/images/ipo_pakistan.jpeg';
+import certPcp from '../assets/images/pcb-logo.jpeg';
+import certShariah from '../assets/images/shariah-seal.png';
 
 export default function RegulatoryCompliance() {
   const complianceBadges = [
@@ -52,6 +54,20 @@ export default function RegulatoryCompliance() {
       desc: 'Societies Registration Act XXI of 1860 licensing charter issued by federal authorities.',
       isImage: true,
       src: certGovtPak,
+    },
+    {
+      name: 'Pakistan Centre for Philanthropy (PCP)',
+      //label: 'PCP',
+      desc: 'Demonstrates excellence and leadership as per NPO evaluation standards.',
+      isImage: true,
+      src: certPcp,
+    },
+    {
+      name: 'Al-Kitab Shariah Advisory (AKSA)',
+      //label: 'AKSA',
+      desc: 'Certified Shariah Compliance for Zakat Collection and Distribution under SECP Registration SECP/IFD/SA/165/2026.',
+      isImage: true,
+      src: certShariah,
     }
   ];
 

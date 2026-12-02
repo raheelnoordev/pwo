@@ -10,8 +10,11 @@ import certCharity from '../assets/images/cert_charity.jpg';
 // Import certificate PNG images
 import fbrCertImg from '../assets/images/FBR.PNG';
 import secpCertImg from '../assets/images/SECP.PNG';
-import secp2CertImg from '../assets/images/SECP2.PNG';
 import pccCertImg from '../assets/images/punjab-charity-commission.PNG';
+import certPcp from '../assets/images/pcb-logo.jpeg';
+import pcbCertImg from '../assets/images/pcb-certificate.jpeg';
+import certShariah from '../assets/images/shariah-seal.png';
+import shariahCertImg from '../assets/images/shariah-certificate.jpeg';
 
 const credentials = [
   {
@@ -24,16 +27,7 @@ const credentials = [
     date: 'March 13, 2025',
     certImage: secpCertImg
   },
-  {
-    id: 'secp',
-    title: 'Certificate of Incorporation (SECP)',
-    regNo: 'SECP:0288572',
-    status: 'Active SECP Registered',
-    description: 'People Welfare Organization (PWO) is Incorporated with the Securities and Exchange Commission of Pakistan (SECP) with the Reference of Registration Number 0288572',
-    image: certSecp,
-    date: 'March 18, 2025',
-    certImage: secp2CertImg
-  },
+
   {
     id: 'fbr',
     title: 'NTN Certificate (FBR)',
@@ -53,6 +47,26 @@ const credentials = [
     image: certCharity,
     date: 'September 24, 2025',
     certImage: pccCertImg
+  },
+  {
+    id: 'pcp',
+    title: 'Pakistan Centre for Philanthropy (PCP)',
+    regNo: 'PCP/2026/1884',
+    status: 'NPO Good Practice',
+    description: 'People Welfare Organization (PWO) demonstrates excellence and leadership as per NPO evaluation standards notified by FBR and certified by Pakistan Centre for Philanthropy.',
+    image: certPcp,
+    date: '2026',
+    certImage: pcbCertImg
+  },
+  {
+    id: 'shariah',
+    title: 'Shariah Compliance Certificate',
+    regNo: 'AKSA/ZC-0035/27',
+    status: 'Shariah Compliant',
+    description: 'People Welfare Organization (PWO) Zakat Management System is reviewed and certified for Shariah Compliance in Zakat collection and distribution by Al-Kitab Shariah Advisory (SECP Reg: SECP/IFD/SA/165/2026).',
+    image: certShariah,
+    date: 'September 28, 2026',
+    certImage: shariahCertImg
   }
 ];
 
@@ -76,7 +90,7 @@ export default function Credential() {
       <section className="py-16 bg-slate-50">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-6">
             {credentials.map((cert) => (
               <div key={cert.id} className="glass-card bg-white p-6 flex flex-col justify-between group">
                 <div>

@@ -69,9 +69,9 @@ export default function WaysToDonate() {
                 <CreditCard size={28} />
               </div>
               <div>
-                <h3 className="font-extrabold text-lg uppercase tracking-tight">Donate Online via PayFast</h3>
+                <h3 className="font-extrabold text-lg uppercase tracking-tight">Donate Online</h3>
                 <p className="text-emerald-100 text-xs mt-1 leading-relaxed max-w-lg">
-                  Pay securely with debit card, bank account, or mobile wallet. Instant confirmation and receipt by email.
+                  Use Test Payment to walk through checkout, or PayFast once merchant keys are connected. You can also transfer to any bank or EasyPaisa account below.
                 </p>
               </div>
             </div>

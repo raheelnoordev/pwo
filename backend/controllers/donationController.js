@@ -9,6 +9,7 @@ import {
   isSuccessfulGatewayStatus,
   verifySecuredHash,
 } from '../services/payfastService.js';
+import { getRecaptchaSiteKey, verifyRecaptchaToken } from '../services/recaptchaService.js';
 
 function normalizePhone(phone) {
   return String(phone || '').replace(/[\s\-()]/g, '');
@@ -20,6 +21,12 @@ function parseAmount(value) {
   if (amount > 5000000) return null;
   return Math.round(amount * 100) / 100;
 }
+
+function isDemoEnabled() {
+  return String(process.env.PAYMENT_DEMO_ENABLED || '').toLowerCase() === 'true';
+}
+
+const BANK_PAYMENT_METHODS = new Set(['allied-bank', 'easypaisa']);
 
 async function getDonationByReference(orderReference) {
   const [rows] = await pool.query(
@@ -80,10 +87,30 @@ async function markDonationFailed(donation, gatewayPayload) {
 }
 
 /**
+ * GET /api/donations/config
+ */
+export async function getPaymentConfig(_req, res) {
+  return res.status(200).json({
+    success: true,
+    data: {
+      demoEnabled: isDemoEnabled(),
+      payfastConfigured: isPayfastConfigured(),
+      recaptchaSiteKey: getRecaptchaSiteKey(),
+    },
+  });
+}
+
+/**
  * POST /api/donations/create
  */
 export async function createDonation(req, res) {
-  const { donorName, donorEmail, donorPhone, amount, donationType, message } = req.body;
+  const { donorName, donorEmail, donorPhone, amount, donationType, message, paymentMethod, captchaToken } = req.body;
+  const method = String(paymentMethod || 'payfast').toLowerCase().trim();
+
+  const captcha = await verifyRecaptchaToken(captchaToken, req.ip);
+  if (!captcha.success) {
+    return res.status(400).json({ success: false, message: captcha.message });
+  }
 
   const parsedAmount = parseAmount(amount);
   if (!donorName?.trim() || donorName.trim().length < 2) {
@@ -102,18 +129,30 @@ export async function createDonation(req, res) {
     return res.status(400).json({ success: false, message: 'Donation type is required.' });
   }
 
-  if (!isPayfastConfigured()) {
-    return res.status(503).json({
+  if (BANK_PAYMENT_METHODS.has(method)) {
+    return res.status(400).json({
       success: false,
       message:
-        'Online payment is not configured yet. Please add PayFast merchant credentials to the server environment.',
-      requiredEnv: [
-        'PAYFAST_MERCHANT_ID',
-        'PAYFAST_SECRET_KEY (or PAYFAST_SECURED_KEY)',
-        'PAYFAST_RETURN_URL',
-        'PAYFAST_CANCEL_URL',
-        'PAYFAST_CALLBACK_URL',
-      ],
+        'Online checkout for this bank is not connected yet. Please transfer using the account details shown on the form, or choose Test Payment to try the online flow.',
+    });
+  }
+
+  if (method !== 'demo' && method !== 'payfast') {
+    return res.status(400).json({ success: false, message: 'Please select a valid payment method.' });
+  }
+
+  if (method === 'demo' && !isDemoEnabled()) {
+    return res.status(403).json({
+      success: false,
+      message: 'Test payment is turned off. Please choose another payment method.',
+    });
+  }
+
+  if (method === 'payfast' && !isPayfastConfigured()) {
+    return res.status(400).json({
+      success: false,
+      message:
+        'PayFast online checkout is not connected yet. Please choose Test Payment to try the flow, or transfer via Allied Bank or EasyPaisa.',
     });
   }
 
@@ -123,7 +162,7 @@ export async function createDonation(req, res) {
     await pool.query(
       `INSERT INTO OnlineDonations
       (OrderReference, DonorName, DonorEmail, DonorPhone, Amount, DonationType, Message, PaymentGateway, PaymentStatus)
-      VALUES (?, ?, ?, ?, ?, ?, ?, 'payfast', 'Pending')`,
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'Pending')`,
       [
         orderReference,
         donorName.trim(),
@@ -132,8 +171,23 @@ export async function createDonation(req, res) {
         parsedAmount,
         donationType.trim(),
         message?.trim() || null,
+        method,
       ]
     );
+
+    if (method === 'demo') {
+      return res.status(200).json({
+        success: true,
+        message: 'Donation initiated. Redirecting to test checkout.',
+        data: {
+          orderReference,
+          paymentGateway: 'demo',
+          checkoutUrl: `/payment-demo?order=${encodeURIComponent(orderReference)}`,
+          checkoutMethod: 'GET',
+          checkoutFields: {},
+        },
+      });
+    }
 
     const token = await getAccessToken(orderReference, parsedAmount);
     const checkout = buildCheckoutForm({
@@ -150,6 +204,7 @@ export async function createDonation(req, res) {
       message: 'Donation initiated. Redirecting to secure checkout.',
       data: {
         orderReference,
+        paymentGateway: 'payfast',
         checkoutUrl: checkout.action,
         checkoutMethod: checkout.method,
         checkoutFields: checkout.fields,
@@ -181,6 +236,7 @@ export async function getDonationStatus(req, res) {
         amount: donation.Amount,
         donationType: donation.DonationType,
         paymentStatus: donation.PaymentStatus,
+        paymentGateway: donation.PaymentGateway,
         donorName: donation.DonorName,
         transactionId: donation.TransactionId,
         createdAt: donation.CreatedAt,
@@ -278,4 +334,76 @@ export async function payfastReturn(req, res) {
 
   const cancelUrl = process.env.PAYFAST_CANCEL_URL || 'http://localhost:5173/payment-failed';
   return res.redirect(`${cancelUrl}?order=${encodeURIComponent(orderReference)}`);
+}
+
+/**
+ * POST /api/payment/demo/complete
+ */
+export async function completeDemoPayment(req, res) {
+  if (!isDemoEnabled()) {
+    return res.status(403).json({
+      success: false,
+      message: 'Test payment is turned off.',
+    });
+  }
+
+  const orderReference = String(req.body?.orderReference || '').trim();
+  const outcome = String(req.body?.outcome || '').toLowerCase().trim();
+
+  if (!orderReference) {
+    return res.status(400).json({ success: false, message: 'Missing order reference.' });
+  }
+  if (outcome !== 'success' && outcome !== 'cancel') {
+    return res.status(400).json({ success: false, message: 'Outcome must be success or cancel.' });
+  }
+
+  try {
+    const donation = await getDonationByReference(orderReference);
+    if (!donation) {
+      return res.status(404).json({ success: false, message: 'Donation record not found.' });
+    }
+    if (donation.PaymentGateway !== 'demo') {
+      return res.status(400).json({ success: false, message: 'This order is not a test payment.' });
+    }
+    if (donation.PaymentStatus !== 'Pending') {
+      return res.status(200).json({
+        success: true,
+        message: 'Already processed.',
+        data: { paymentStatus: donation.PaymentStatus },
+      });
+    }
+
+    const gatewayPayload = {
+      source: 'demo-checkout',
+      outcome,
+      completedAt: new Date().toISOString(),
+    };
+
+    if (outcome === 'success') {
+      await markDonationPaid(donation, `DEMO-${orderReference}`, gatewayPayload);
+      return res.status(200).json({
+        success: true,
+        message: 'Test payment completed.',
+        data: { paymentStatus: 'Paid' },
+      });
+    }
+
+    await pool.query(
+      `UPDATE OnlineDonations
+       SET PaymentStatus = 'Cancelled',
+           GatewayResponse = ?,
+           UpdatedAt = NOW()
+       WHERE DonationId = ? AND PaymentStatus = 'Pending'`,
+      [JSON.stringify(gatewayPayload), donation.DonationId]
+    );
+
+    return res.status(200).json({
+      success: true,
+      message: 'Test payment cancelled.',
+      data: { paymentStatus: 'Cancelled' },
+    });
+  } catch (err) {
+    console.error('Demo payment complete error:', err);
+    return res.status(500).json({ success: false, message: err.message });
+  }
 }

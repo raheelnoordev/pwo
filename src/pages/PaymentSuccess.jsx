@@ -58,6 +58,9 @@ export default function PaymentSuccess() {
             <p><strong>Amount:</strong> PKR {parseFloat(donation.amount).toLocaleString()}</p>
             <p><strong>Type:</strong> {donation.donationType}</p>
             <p><strong>Status:</strong> {donation.paymentStatus}</p>
+            {donation.paymentGateway === 'demo' && (
+              <p className="text-amber-700"><strong>Note:</strong> This was a test payment. No real money was charged.</p>
+            )}
           </div>
         )}
 
